@@ -253,7 +253,7 @@
   };
 
   /* ---------- rules and limits (reviewer) ---------- */
-  const LIMITS = [['limits.name', 'Requisition name (characters)', 10, 100], ['limits.description', 'Description (characters)', 50, 500], ['limits.specWords', 'Specification (words)', 10, 500], ['limits.justWords', 'Justification (words)', 50, 1000], ['limits.fileMB', 'Attachment size (MB)', 1, 20], ['limits.signedMB', 'Signed copy size (MB)', 1, 50]];
+  const LIMITS = [['limits.name', 'Requisition name (characters)', 10, 100], ['limits.description', 'Description (characters)', 50, 500], ['limits.specWords', 'Specification (words)', 10, 500], ['limits.justWords', 'Justification (words)', 50, 1000], ['limits.gdJustWords', 'GD Form justification (words)', 50, 600], ['limits.fileMB', 'Attachment size (MB)', 1, 20], ['limits.signedMB', 'Signed copy size (MB)', 1, 50]];
   const RULES = [['ageing.amberDays', 'Age turns amber after (days)', 1, 999], ['ageing.redDays', 'Age turns red after (days)', 2, 1000]];
   const LOGIN = [['pin.maxTries', R ? 'Wrong password tries before locking' : 'Wrong PIN tries before locking', 3, 20], ['pin.lockSeconds', 'Lock duration (seconds)', R ? 30 : 10, R ? 300 : 3600]];
   const get = (o, path) => path.split('.').reduce((x, k) => x[k], o);

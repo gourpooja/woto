@@ -37,7 +37,7 @@ window.WOTO_MASTERS = {
     "authority": "Senior Divisional Mechanical Engineer\nSouthwestern Railway, Bangalore-23",
     "finance": "Senior Divisional Finance Manager\nSouthwestern Railway, Bangalore-23"
   },
-  "limits": { "name": 50, "description": 150, "specWords": 50, "justWords": 250, "fileMB": 5, "signedMB": 15 },
+  "limits": { "name": 50, "description": 150, "specWords": 50, "justWords": 250, "gdJustWords": 300, "fileMB": 5, "signedMB": 15 },
   "ageing": { "amberDays": 30, "redDays": 90 },
   "freshAuthOnChange": true,
   "pin": { "default": "1234", "maxTries": 5, "lockSeconds": 60 }

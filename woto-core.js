@@ -299,7 +299,10 @@
     return e.reminders.length ? 'Reminded-' + e.reminders.length : 'Requested';
   }
   const estimateLink = (r) => r.estimate
-    ? `<button type="button" class="link" data-file="${esc(r.estimate.fileId)}">${esc(r.estimate.no)}</button>` : '—';
+    ? `<button type="button" class="link" data-file="${esc(r.estimate.fileId)}" data-title="${esc(r.estimate.docName || '')}" title="${esc(r.estimate.no)}">${esc(r.estimate.sameAsRate && r.estimate.docName ? r.estimate.docName : r.estimate.no)}</button>` : '—';
+  /* the name to show for a document opened from a link that carries one, such as an estimate that reuses the rate reference PDF */
+  let hint = '';
+  document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-title]'); hint = t && t.dataset.file ? t.dataset.title : ''; }, true);
   function fileRecord(f, mb) {
     const max = mb || M.limits.fileMB;
     if (!ALLOWED.includes(f.type)) throw new Error('Attachment must be PDF, JPG or PNG');
@@ -359,8 +362,9 @@
   const rateName = (r) => (r.estimate && r.estimate.docName) || (r.files.rate && r.files.rate.title) || r.rateName || '';
 
   async function openFile(id) {
-    const f = await store.getFile(id);
+    let f = await store.getFile(id);
     if (!f || !ALLOWED.includes(f.type)) return toast('Attachment not available', true);
+    if (hint) { f = Object.assign({}, f, { name: safeName(hint) + (/\.[a-z0-9]+$/i.test(f.name) ? f.name.slice(f.name.lastIndexOf('.')) : '') }); hint = ''; }
     let d = document.getElementById('filebox');
     if (!d) { d = document.createElement('dialog'); d.id = 'filebox'; document.body.appendChild(d); }
     d.innerHTML = `<h3>${esc(f.name)}</h3><p class="mute">${Math.max(1, Math.round(f.size / 1024))} KB</p><div class="actions"><button type="button" class="pri" data-f="open">Open</button><button type="button" data-f="save">Download</button><button type="button" data-f="x">Close</button></div>`;

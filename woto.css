@@ -146,3 +146,5 @@ table .acts{white-space:nowrap}table .acts button{margin-right:4px}
 body:has(#savebar) .toast{bottom:auto;top:62px}
 
 .secret{font:600 22px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.08em;user-select:all;text-align:center}
+.f.chk{display:flex;align-items:center;gap:8px;flex-direction:row}.f.chk input{width:auto}
+.gdcount{font-size:.85em;margin-top:4px}.gdcount.over{color:#b42318;font-weight:600}.gdcount.good{color:#067647}

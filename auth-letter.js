@@ -47,7 +47,7 @@ window.WOTO_AUTH = (function () {
       <h3>Signatories (1 or 2)</h3><div id="lsigns"></div>
       <div class="warn" id="lwarn" hidden></div>
       <p class="mute">Printing saves these rates and reference names into your drafts. In the print window choose "Save as PDF" to keep a file.</p>
-      <div class="slot"><span class="ico">✎</span><div><b>Signed copy of this letter</b><div class="mute">After printing and signing, attach the scan here. It becomes the Signed Authorization of the ${items.length} requisition(s) above.</div><div data-done></div></div><div class="actions"><label class="btn sm up">Attach signed copy<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden data-signed></label></div></div>
+      <div class="slot"><span class="ico">✎</span><div><b>Signed copy of this letter</b><div class="mute">After printing and signing, attach the scan here. It is stored once and becomes the Signed Authorization of all ${items.length} requisition(s) above.</div><div data-done></div></div><div class="actions"><label class="btn sm up">Attach signed copy<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden data-signed></label></div></div>
       <h3>Preview</h3></div>
       <div class="sheet" id="sheet"></div>`;
     S.editor($('lsigns'), signs, preview, 'letter');
@@ -125,23 +125,21 @@ window.WOTO_AUTH = (function () {
     } catch (e) { W.toast(e.message, true); } finally { busy = false; }
   }
 
-  /* One signed letter authorises all the listed requisitions; each keeps its own copy of the file. */
+  /* One signed letter authorises all the listed requisitions: the scan is stored once and every requisition points to it. */
   async function attach(file) {
     if (busy) return;
     busy = true;
     try {
-      const max = M.limits.signedMB || 15, files = [];
-      W.fileRecord(file, max);
+      const max = M.limits.signedMB || 15;
+      const rec = W.fileRecord(file, max), files = [rec];
       await keep();
       items.forEach((x) => {
-        const rec = W.fileRecord(file, max);
-        files.push(rec);
         x.r.files.auth = { id: rec.id, name: rec.name };
         W.log(x.r, 'Signed Authorization attached', st.letterNo);
       });
       await W.store.save(items.map((x) => x.r), files);
       await done();
-      $('letter').querySelector('[data-done]').innerHTML = `<b class="good">✓ ${esc(file.name)} attached to ${items.map((x) => esc(x.r.no)).join(', ')}. Open each draft and use Save &amp; Submit.</b>`;
+      $('letter').querySelector('[data-done]').innerHTML = `<b class="good">✓ ${esc(file.name)} attached (one file) to ${items.map((x) => esc(x.r.no)).join(', ')}. Open each draft and use Save &amp; Submit.</b>`;
       W.toast('Signed copy attached');
     } catch (e) { W.toast(e.message, true); } finally { busy = false; }
   }

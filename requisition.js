@@ -142,7 +142,7 @@
     });
     form.querySelectorAll('.err').forEach((e) => e.classList.remove('err'));
     /* an estimate document is named by the Reviewer, so the owner cannot rename it */
-    const byReviewer = !!(rec && rec.estimate && rec.files.rate && rec.files.rate.id === rec.estimate.fileId && rec.estimate.docName);
+    const byReviewer = !!(rec && rec.estimate && rec.files.rate && rec.files.rate.id === rec.estimate.fileId && rec.estimate.docName && !rec.estimate.sameAsRate);
     F.rateName.value = rec ? (rec.files.rate && rec.files.rate.title) || rec.rateName || '' : '';
     F.rateName.readOnly = byReviewer;
     form.querySelector('[data-rn]').textContent = byReviewer ? 'Name given by the Reviewer with the estimate. Choose a new file to change it.' : 'Saved as the PDF file name and shown as the rate reference.';
@@ -247,7 +247,7 @@
       if (stale && (r.estimate || r.estimation)) {
         if (r.estimate) {
           r.estimateHistory.push(r.estimate);
-          if (r.files.rate && r.files.rate.id === r.estimate.fileId) delete r.files.rate;
+          if (r.files.rate && r.files.rate.id === r.estimate.fileId && !r.estimate.sameAsRate) delete r.files.rate;
         }
         if (r.estimation) r.estimationPast.push(r.estimation);
         r.estimate = null; r.estimation = null;
@@ -290,7 +290,9 @@
     if (a === 'up' || a === 'down') await W.store.save(W.sequence(all, u.id, id, cur.priority + (a === 'up' ? -1 : 1)));
     if (a === 'edit' && EDITABLE.includes(cur.status)) return openForm(cur);
     if (a === 'delete' && cur.status === 'draft' && confirm(`Delete draft "${cur.name}"?`)) {
-      await W.store.save([], [], [id], Object.values(cur.files).map((f) => f.id));
+      /* a document that another requisition (for example the same signed letter) still uses is kept */
+      const used = new Set(all.filter((x) => x.uid !== id).flatMap((x) => Object.values(x.files).map((f) => f.id)));
+      await W.store.save([], [], [id], Object.values(cur.files).map((f) => f.id).filter((f) => !used.has(f)));
     }
     if (a === 'withdraw' && ['queue', 'returned'].includes(cur.status)) {
       const why = (prompt('Reason for withdrawal') || '').trim();

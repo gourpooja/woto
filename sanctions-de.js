@@ -214,18 +214,19 @@ window.WOTO_DEUI = (function () {
         if (prop.vet && prop.vet.vettedOn) throw new Error('The GD Form is vetted: the Detailed Estimate is locked');
         if (!x || x.updatedAt !== r.updatedAt || !usable(x)) throw new Error('This requisition changed elsewhere. Close and try again.');
         const picked = f.elements.file.files[0];
-        const file = picked ? await W.namedFile(picked, docName) : await W.renamedFile(x.estimate.fileId, docName);
-        const ref = { id: file.id, name: file.name, title: docName };
+        const keepShared = !picked && x.estimate.sameAsRate;
+        const file = keepShared ? null : picked ? await W.namedFile(picked, docName) : await W.renamedFile(x.estimate.fileId, docName);
+        const ref = keepShared ? { id: x.estimate.fileId } : { id: file.id, name: file.name, title: docName };
         x.estimateHistory.push(x.estimate);
         const was = x.quantity;
         if (Number(qty) !== Number(was)) {
           x.quantity = qty;
           x.notes.push(W.makeNote(`Quantity changed from ${was} to ${qty} in Detailed Estimate of ${p.no}`));
         }
-        x.estimate = { no, docName, amount, on, fileId: ref.id, by: W.currentUser().name };
-        x.files.rate = ref;
+        x.estimate = Object.assign({ no, docName, amount, on, fileId: ref.id, by: W.currentUser().name }, keepShared ? { sameAsRate: true } : {});
+        if (!keepShared) x.files.rate = ref;
         W.log(x, 'Estimate changed in DE', `${p.no}: ${no}, ${W.money(amount)}`);
-        await W.store.save([x], [file]);
+        await W.store.save([x], file ? [file] : []);
         reqs = await W.store.list();
         /* wording typed against the old estimate reference no longer applies */
         if (st.text[id]) { delete st.text[id].deRef; if (Number(qty) !== Number(was)) delete st.text[id].deQty; }

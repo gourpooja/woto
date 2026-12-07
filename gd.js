@@ -8,6 +8,7 @@ window.WOTO_GD = (function () {
     finance: 'Senior Divisional Finance Manager\nSouthwestern Railway, Bangalore-23'
   }, M.gd);
   const FUNDS = M.gd.funds;
+  const limit = () => Number(M.limits.gdJustWords) || 300;
   const fundOf = (a) => FUNDS.find((f) => String(a).toUpperCase().startsWith(f.replace('-III', ''))) || '';
   const thousands = (v) => String(Math.round(Number(v) / 1000));
   let box = null, p = null, done = null, busy = false;
@@ -38,12 +39,34 @@ window.WOTO_GD = (function () {
     const base = defaults(p, reqs), v = Object.assign({}, base, p.gd && p.gd.form);
     const ro = !W.isReviewer() || !!(p.vet && p.vet.vettedOn);
     box.innerHTML = `<div class="bar"><div><h2>GD Form</h2><div class="mute">${esc(p.no)} · Amount of Detailed Estimate: <b>${W.money(p.de.totals.de)}</b> = ${thousands(p.de.totals.de)} (in 000’s)${ro ? ' · Locked' : ''}</div></div><button type="button" data-x>Close</button></div>
-      <form class="grid" novalidate>${FIELDS.map(([k, label, cls, type]) => `<label class="f ${cls}"><span>${label}</span>${type === 'fund' ? `<select name="${k}" ${ro ? 'disabled' : ''}>${[''].concat(FUNDS).map((x) => `<option value="${x}" ${x === v[k] ? 'selected' : ''}>${x || 'None struck out'}</option>`).join('')}</select>` : type ? `<textarea name="${k}" rows="${type === 'area8' ? 8 : 2}" maxlength="3000" ${ro ? 'readonly' : ''}>${esc(v[k])}</textarea>` : `<input name="${k}" maxlength="250" value="${esc(v[k])}" ${ro ? 'readonly' : ''}>`}</label>`).join('')}</form>
+      <form class="grid" novalidate>${FIELDS.map(([k, label, cls, type]) => `<label class="f ${cls}"><span>${label}</span>${type === 'fund' ? `<select name="${k}" ${ro ? 'disabled' : ''}>${[''].concat(FUNDS).map((x) => `<option value="${x}" ${x === v[k] ? 'selected' : ''}>${x || 'None struck out'}</option>`).join('')}</select>` : type ? `<textarea name="${k}" rows="${type === 'area8' ? 8 : 2}" maxlength="3000" ${ro ? 'readonly' : ''}>${esc(v[k])}</textarea>${k === 'justification' ? '<div class="gdcount" data-count aria-live="polite"></div>' : ''}` : `<input name="${k}" maxlength="250" value="${esc(v[k])}" ${ro ? 'readonly' : ''}>`}</label>`).join('')}</form>
       <div class="actions" style="margin:14px 0">${ro ? '' : '<button type="button" class="pri" data-go="pdf">Save &amp; Download GD Form PDF</button><button type="button" data-go="save">Save</button>'}${ro ? '<button type="button" class="pri" data-go="view">Download GD Form PDF</button>' : ''}</div>
       ${window.WOTO_DOCS.slot(p, 'gd')}`;
     box.showModal(); box.scrollTop = 0;
+    check();
+  }
+  const formValues = () => { const form = {}; FIELDS.forEach(([k]) => { form[k] = box.querySelector(`[name="${k}"]`).value.trim(); }); return form; };
+  /* the justification must be within the word limit and the whole form must stay on one page */
+  function fits(form) {
+    const n = W.words(form.justification);
+    if (n > limit()) return { ok: false, n, why: `${n} words. At most ${limit()} are allowed: please shorten it.` };
+    try {
+      const pages = pdf(Object.assign({}, p, { gd: { form } }), '', true);
+      if (pages > 1) return { ok: false, n, why: `${n} words, but the form runs to ${pages} pages. Please shorten the justification.` };
+    } catch (e) { return { ok: false, n, why: e.message }; }
+    return { ok: true, n, why: `${n} of ${limit()} words. Fits on one page.` };
+  }
+  let timer = 0;
+  function check() {
+    const el = box.querySelector('[data-count]');
+    if (!el || box.querySelector('[name=justification]').readOnly) return null;
+    const r = fits(formValues());
+    el.textContent = r.why; el.className = 'gdcount ' + (r.ok ? 'good' : 'over');
+    box.querySelectorAll('[data-go="pdf"],[data-go="save"]').forEach((b) => { b.disabled = !r.ok; });
+    return r;
   }
   function wire() {
+    box.addEventListener('input', (e) => { if (e.target.name) { clearTimeout(timer); timer = setTimeout(check, 250); } });
     box.addEventListener('click', async (e) => {
       if (e.target.hasAttribute('data-x')) return box.close();
       const go = e.target.dataset.go;
@@ -51,9 +74,10 @@ window.WOTO_GD = (function () {
       busy = true;
       try {
         if (go !== 'view') {
-          const form = {};
-          FIELDS.forEach(([k]) => { form[k] = box.querySelector(`[name="${k}"]`).value.trim(); });
+          const form = formValues();
           if (!form.estNo || !form.title || !form.justification) throw new Error('Estimate No., Name of the Work and Justification are needed');
+          const fit = fits(form);
+          if (!fit.ok) throw new Error(fit.why);
           const now = JSON.stringify(form), same = p.gd && JSON.stringify(p.gd.form) === now && p.gd.cost === p.de.totals.de;
           if (!same) p = await window.WOTO_DOCS.change(p.id, 'GD Form saved', '', (x, at) => { if (x.vet && x.vet.vettedOn) throw new Error('The GD Form is already vetted'); x.gd = { form, cost: x.de.totals.de, savedAt: at }; });
         }
@@ -64,7 +88,8 @@ window.WOTO_GD = (function () {
   }
 
   /* A4 layout of the divisional Form G/D. */
-  function pdf(prop, filename) {
+  /* dry: only lay the form out and report how many pages it needs */
+  function pdf(prop, filename, dry) {
     const P = window.WOTO_PDF, v = prop.gd.form, doc = P.start('portrait'), c = P.clean;
     const L = 22, R = 192;
     const font = (bold, size) => { doc.setFont('times', bold ? 'bold' : 'normal'); doc.setFontSize(size || 10.5); };
@@ -107,7 +132,7 @@ window.WOTO_GD = (function () {
     let size = 10.5, just = [], tall = 0;
     do { font(false, size); just = doc.splitTextToSize(c(v.justification), R - x3 - 4); tall = rows[0].h + just.length * size * 0.42 + 2; size -= 0.5; } while (tall > 120 && size >= 8);
     size += 0.5;
-    if (y + tall > 285) throw new Error('The justification is too long for the form. Please shorten it.');
+    if (y + tall > 285) { if (dry) return 99; throw new Error('The justification is too long for the form. Please shorten it.'); }
     const sum = rows.reduce((s, r) => s + r.h, 0);
     if (tall > sum) { const extra = (tall - sum) / (rows.length - 1); rows.slice(1).forEach((r) => { r.h += extra; }); }
     const total = rows.reduce((s, r) => s + r.h, 0), top = y;
@@ -141,6 +166,7 @@ window.WOTO_GD = (function () {
     text('SD No: ' + v.sdNo, L, y + 4.5, { bold: true });
     y += 6;
     sign(v.authority, 40);
+    if (dry) return doc.getNumberOfPages();
     P.finish(doc, filename);
   }
 

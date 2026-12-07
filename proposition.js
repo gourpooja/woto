@@ -193,9 +193,9 @@
     dlg.scrollTop = 0;
   }
   /* fields: [name, label, type, value, extra]. onSave throws to keep the dialog open. */
-  function ask(heading, note, fields, onSave) {
+  function ask(heading, note, fields, onSave, setup) {
     dlg.innerHTML = `<form method="dialog" novalidate><h2>${esc(heading)}</h2><p class="mute">${esc(note)}</p><div class="grid">` +
-      fields.map(([n, label, type, val, extra]) => `<label class="f c4"><span>${esc(label)}</span>` +
+      fields.map(([n, label, type, val, extra]) => type === 'checkbox' ? `<label class="f c4 chk"><input type="checkbox" name="${n}" ${val ? 'checked' : ''}> <span>${esc(label)}</span></label>` : `<label class="f c4" data-f="${n}"><span>${esc(label)}</span>` +
         (type === 'select' ? `<select name="${n}">${extra.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
           : type === 'textarea' ? `<textarea name="${n}" rows="3" maxlength="500"></textarea>`
             : `<input name="${n}" type="${type}" value="${esc(val || '')}" ${type === 'date' ? `max="${W.today()}"` : ''} ${type === 'file' ? 'accept=".pdf,.jpg,.jpeg,.png"' : ''} ${type === 'number' ? 'min="0" step="any"' : ''}>`) + '</label>').join('') +
@@ -207,12 +207,13 @@
       busy = true;
       try {
         const v = {};
-        fields.forEach(([n, , type]) => { v[n] = type === 'file' ? f.elements[n].files[0] : f.elements[n].value.trim(); });
+        fields.forEach(([n, , type]) => { v[n] = type === 'file' ? f.elements[n].files[0] : type === 'checkbox' ? f.elements[n].checked : f.elements[n].value.trim(); });
         const next = await onSave(v);
         picked.clear(); await load();
         if (next) next(); else dlg.close();
       } catch (e) { f.querySelector('[data-err]').textContent = e.message; } finally { busy = false; }
     });
+    if (setup) setup(f);
     dlg.showModal();
   }
   const need = (v, msg) => { if (!v) throw new Error(msg); };
@@ -266,11 +267,15 @@
   function estimate(r) {
     const waiting = open(r), have = r.estimate ? r.estimate.fileId : r.files.rate ? r.files.rate.id : '';
     const knownName = waiting ? '' : (r.estimate && r.estimate.docName) || (r.files.rate && r.files.rate.title) || '';
+    /* the requisitioner's own rate reference can serve as the estimate document, so the same PDF is not stored twice */
+    const rate = r.files.rate, canShare = !!rate && !(r.estimate && !r.estimate.sameAsRate && r.estimate.fileId === rate.id);
+    const shared = canShare && (!r.estimate || !!r.estimate.sameAsRate);
     ask(waiting ? 'Record estimate received' : r.estimate ? 'Revise latest estimate' : 'Assign Estimate Number', `${r.no} · ${r.name} · ${r.quantity} ${r.unit}`,
       [['no', 'Estimate Number', 'text', r.estimate && r.estimate.no],
         ['amount', 'Amount, total for the quantity (₹)', 'number', r.estimate ? r.estimate.amount : ''],
         ['on', waiting ? 'Received on' : 'Estimate recorded on', 'date', W.today()],
         ['docName', 'Estimate name (PDF file name and Rate Ref. column in estimates)', 'text', knownName],
+        ...(canShare ? [['same', 'Use the Rate reference document as the estimate document (the same PDF is not stored again)', 'checkbox', shared]] : []),
         ['file', have && !waiting ? 'Estimate document (leave empty to keep the present one)' : 'Estimate document (PDF / JPG / PNG)', 'file']],
       async (v) => {
         need(v.no, 'Enter the Estimate Number');
@@ -281,12 +286,17 @@
         props = await W.store.listProps();
         if (!canEstimate(x)) throw new Error('This estimate is locked: the item is not open for estimation');
         const kept = x.estimate ? x.estimate.fileId : x.files.rate ? x.files.rate.id : null;
-        need(v.file || (!waiting && kept), 'Attach the estimate document');
-        const file = v.file ? await W.namedFile(v.file, v.docName) : await W.renamedFile(kept, v.docName);
-        const ref = { id: file.id, name: file.name, title: v.docName };
+        const same = !!v.same && !!x.files.rate && !(x.estimate && !x.estimate.sameAsRate && x.estimate.fileId === x.files.rate.id);
+        need(same || v.file || (!waiting && kept), 'Attach the estimate document');
+        let file = null, ref = null;
+        if (same) ref = x.files.rate;
+        else {
+          file = v.file ? await W.namedFile(v.file, v.docName) : await W.renamedFile(kept, v.docName);
+          ref = { id: file.id, name: file.name, title: v.docName };
+        }
         if (x.estimate) x.estimateHistory.push(x.estimate);
-        x.estimate = { no: v.no, docName: v.docName, amount: Number(v.amount), on: v.on, fileId: ref.id, by: W.currentUser().name };
-        x.files.rate = ref;
+        x.estimate = Object.assign({ no: v.no, docName: v.docName, amount: Number(v.amount), on: v.on, fileId: ref.id, by: W.currentUser().name }, same ? { sameAsRate: true } : {});
+        if (!same) x.files.rate = ref;
         if (waiting) { x.estimation.status = 'received'; x.estimation.receivedOn = v.on; }
         W.log(x, waiting ? 'Estimate received' : 'Estimate updated', v.no + ', ' + W.money(v.amount));
         const touched = [];
@@ -298,7 +308,12 @@
           plog(p, 'Estimate revised', x.no + ': ' + v.no);
           touched.push(p);
         }
-        await W.store.save([x], [file], [], [], touched);
+        await W.store.save([x], file ? [file] : [], [], [], touched);
+      }, (f) => {
+        const box = f.elements.same, pick = f.querySelector('[data-f=file]');
+        if (!box) return;
+        const sync = () => { pick.hidden = box.checked; };
+        box.addEventListener('change', sync); sync();
       });
   }
 
