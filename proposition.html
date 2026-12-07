@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WOTO Proposition</title><link rel="stylesheet" href="woto.css"></head>
+<body>
+<header id="hdr"></header>
+<main>
+<div id="aePane" hidden>
+  <section class="card">
+    <div class="bar"><div><h2 id="aeTitle" style="margin:0"></h2><div class="mute" id="aeSub"></div></div>
+      <div class="actions"><button id="aeBack">Back to proposals</button><button class="pri" id="aeSave">Save</button><button class="pri" id="aeExcel">AE Excel</button><button class="pri" id="aePdf">AE PDF</button><button id="aeRefs">Rate References PDF</button></div></div>
+    <form class="grid" id="aeHead" novalidate></form>
+  </section>
+  <section class="card"><h3 style="margin-top:0">1. Line details</h3><div class="mute">Clear a box to return to the automatic text. Rate Ref. is the estimate name.</div><div id="aeLines"></div></section>
+  <section class="card"><h3 style="margin-top:0">Others: extra costs</h3><div class="mute">Optional. Added to the estimate cost without contingency or charges.</div><div id="aeExtras"></div></section>
+  <section class="card"><h3 style="margin-top:0">2. Contingency and charges (%)</h3><div id="aeCharges"></div></section>
+  <section class="card"><h3 style="margin-top:0">3. Footer signatories</h3><div id="aeSigns"></div></section>
+  <section class="card"><h3 style="margin-top:0">4. Summary (preview)</h3><div id="aePreview"></div></section>
+  <section class="card"><h3 style="margin-top:0">5. Signed copy</h3><div id="aeSigned"></div></section>
+</div>
+<div id="mainPane">
+  <div class="tabs" id="tabs"><button data-tab="review" class="on">Review</button><button data-tab="estimation">Estimation</button><button data-tab="collation">Collation</button><button data-tab="proposals">Proposals</button></div>
+  <div class="warn" id="ro" hidden style="margin-bottom:12px">View only. Only a Reviewer can work on requisitions.</div>
+
+  <section class="card">
+    <div class="bar"><div class="chips" id="chips"></div>
+      <div class="actions"><input id="q" placeholder="Search"><select id="fDept" aria-label="Department"></select><span class="actions" id="bulk"></span></div></div>
+    <div class="mute" id="hint"></div>
+    <div class="tw"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+  </section>
+
+  <form class="card" id="prop" hidden novalidate>
+    <h2 id="propTitle">Summary of Proposal</h2>
+    <div class="stats" id="stats"></div>
+    <div class="grid">
+      <label class="f c4"><span>Proposal Name <i class="req">*</i></span><input name="name" maxlength="100"></label>
+      <label class="f c4"><span>Description <i class="req">*</i></span><textarea name="description" rows="3" maxlength="1000"></textarea></label>
+      <label class="f c2"><span>Location <i class="req">*</i></span><input name="location" maxlength="100"></label>
+      <label class="f c2"><span>Plan Head <i class="req">*</i></span><select name="planHead"></select></label>
+      <label class="f c2"><span>Allocation <i class="req">*</i></span><select name="allocation"></select></label>
+      <label class="f"><span>Work Type <i class="req">*</i></span><select name="workType"></select></label>
+      <label class="f"><span>Year <i class="req">*</i></span><select name="year"></select></label>
+      <label class="f c4"><span>GAD: General Arrangement Drawing (optional)</span><input type="file" name="gad" accept=".pdf,.jpg,.jpeg,.png"><small class="mute" id="gadNow"></small></label>
+    </div>
+    <label class="f" style="margin-top:14px"><span>Note (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <h3>Department-wise cost</h3><div class="tw" id="byDept"></div>
+    <h3>List of inclusions</h3><div class="tw" id="incl"></div>
+    <div class="actions" style="margin-top:14px"><button type="submit" class="pri">Create Proposal</button><button type="button" id="draftBtn">Save as Draft</button><button type="button" id="clearBtn">Clear selection</button></div>
+  </form>
+</div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="vendor/exceljs.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script><script src="vendor/jspdf.plugin.autotable.min.js"></script><script src="vendor/pdf-lib.min.js"></script>
+<script src="woto-masters.js"></script><script src="local-users.js"></script><script src="woto-config.js"></script><script src="woto-remote.js"></script><script src="woto-settings.js"></script><script src="woto-core.js"></script><script src="proposition-print.js"></script><script src="de-calc.js"></script><script src="de-excel.js"></script><script src="de-pdf.js"></script><script src="signatures.js"></script><script src="estimate-editor.js"></script><script src="abstract.js"></script><script src="progress.js"></script><script src="docs.js"></script><script src="gd.js"></script><script src="proposition.js"></script>
+</body>
+</html>

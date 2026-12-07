@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WOTO Sanctions</title><link rel="stylesheet" href="woto.css"></head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div id="listPane">
+  <div class="kpis" id="kpis"></div>
+  <section class="card">
+    <div class="bar"><b>Sanctioned proposals</b><input id="q" placeholder="Search PID, no., name, location"></div>
+    <div class="tw"><table><thead><tr><th>SL</th><th>PID</th><th>Proposal</th><th>Allocation / Year</th><th class="num">Abstract Estimate</th><th class="num">Detailed / Vetted</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="mute">Estimate totals include contingency and charges.</div>
+  </section>
+  </div>
+
+  <div id="dePane" hidden>
+    <section class="card">
+      <div class="bar"><div><h2 id="deTitle" style="margin:0"></h2><div class="mute" id="deSub"></div></div>
+        <div class="actions"><button id="back">Back to list</button><button class="pri" id="save">Save DE</button></div></div>
+      <div class="downloads"><span class="mute">Download</span><button class="pri" id="excel">AE + DE + MOD Excel</button><button class="pri" id="gdBtn">GD Form</button><button class="pri" id="pdfDe">DE + MOD PDF</button><button class="pri" id="pdfAe">AE PDF</button><button id="refsDe">DE Rate References</button><button id="refsAe">AE Rate References</button></div>
+      <div class="lane" id="deTrack"></div>
+      <div id="deStage"></div>
+      <form class="grid" id="head" novalidate></form>
+    </section>
+    <section class="card">
+      <h3 style="margin-top:0">1. Requisitions in the Detailed Estimate</h3>
+      <div class="bar"><div class="chips" id="chips"></div><input id="rq" placeholder="Search requisition"></div>
+      <div class="mute">Tick to include, untick to drop. Dropped requisitions return to In-Queue when you save. Changing an estimate here updates the requisition at once; the Abstract Estimate keeps the sanctioned figures.</div>
+      <div class="tw"><table><thead><tr><th></th><th>Requisition</th><th>Department / Depot</th><th>Latest Estimate No.</th><th class="num">Latest amount</th><th class="num">Sanctioned amount</th><th>Included in</th><th>Actions</th></tr></thead><tbody id="reqRows"></tbody></table></div>
+    </section>
+    <section class="card"><h3 style="margin-top:0">2. Line details</h3><div class="mute">These texts go into the downloaded documents. Clear a box to return to the automatic text.</div><div id="lines"></div></section>
+    <section class="card"><h3 style="margin-top:0">Others: extra costs in the Detailed Estimate</h3><div class="mute">Starts with those of the Abstract Estimate. Adding or removing one is a change in scope; changing its amount is cost escalation.</div><div id="extras"></div></section>
+    <section class="card"><h3 style="margin-top:0">3. Contingency and charges (%)</h3><div id="charges"></div></section>
+    <section class="card"><h3 style="margin-top:0">4. Footer signatories</h3><div id="signs"></div></section>
+    <section class="card"><h3 style="margin-top:0">5. Memorandum of Difference</h3><div class="mute">Type in the Remarks column; remarks are printed in Excel and PDF.</div><div id="preview"></div></section>
+    <section class="card" id="vetCard" hidden><h3 style="margin-top:0">Changes since the DE was sent for vetting</h3><div id="vetChanges"></div></section>
+    <section class="card"><h3 style="margin-top:0">6. Signed copies</h3><div id="deSigned"></div></section>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="vendor/exceljs.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script><script src="vendor/jspdf.plugin.autotable.min.js"></script><script src="vendor/pdf-lib.min.js"></script>
+<script src="woto-masters.js"></script><script src="local-users.js"></script><script src="woto-config.js"></script><script src="woto-remote.js"></script><script src="woto-settings.js"></script><script src="woto-core.js"></script><script src="proposition-print.js"></script>
+<script src="de-calc.js"></script><script src="de-excel.js"></script><script src="de-pdf.js"></script><script src="signatures.js"></script><script src="estimate-editor.js"></script><script src="progress.js"></script><script src="docs.js"></script><script src="gd.js"></script><script src="vetting.js"></script><script src="sanctions-de.js"></script><script src="sanctions.js"></script>
+</body>
+</html>

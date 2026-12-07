@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WOTO Requisition</title><link rel="stylesheet" href="woto.css"></head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div class="tabs" id="tabs"><button data-tab="mine" class="on">My Requisitions</button><button data-tab="all">All Requisitions</button><button data-tab="form">+ New Requisition</button></div>
+  <div class="card" id="noUser" hidden>Log in to continue.</div>
+
+  <div id="listPane">
+    <div class="kpis" id="kpis"></div>
+    <section class="card tools">
+      <div class="bar"><div class="chips" id="chips"></div>
+        <div class="actions"><input id="q" placeholder="Search no., name, description"><select id="fDepot" aria-label="Depot"></select><select id="fDept" aria-label="Department"></select></div></div>
+      <div class="bar" style="margin:0"><label class="actions"><input type="checkbox" id="allBox"> Select all shown</label>
+        <div class="actions"><button id="csv">Export CSV</button><button class="pri" id="dupBtn" disabled>Duplicate (0)</button><button class="pri" id="letterBtn" disabled>Authorisation Letter (0)</button></div></div>
+      <div class="mute" id="hint"></div>
+    </section>
+    <div class="reqs" id="rows"></div>
+  </div>
+
+  <form class="card" id="form" hidden novalidate>
+    <h2 id="formTitle">New Requisition</h2>
+    <div class="grid">
+      <label class="f c2"><span>Department <i class="req">*</i></span><select name="department"></select></label>
+      <label class="f c2"><span>Name <i class="req">*</i></span><input name="name" maxlength="50"><small class="count" data-for="name"></small></label>
+      <label class="f c4"><span>Description <i class="req">*</i></span><input name="description" maxlength="150"><small class="count" data-for="description"></small></label>
+      <label class="f c2"><span>Quantity <i class="req">*</i></span><input name="quantity" type="number" min="0" step="any"></label>
+      <label class="f c2"><span>Unit <i class="req">*</i></span><select name="unit"></select></label>
+      <label class="f c2"><span>Estimated cost, total ₹ (optional)</span><input name="estCost" type="number" min="0" step="any"></label>
+      <div class="f c2"><span>Estimate Number (updated by Reviewer)</span><div id="estShow">—</div></div>
+      <label class="f c4"><span>Specification (max <b data-lim="specWords">50</b> words) <i class="req">*</i></span><textarea name="specification" rows="3"></textarea><small class="count" data-for="specification"></small></label>
+      <label class="f c4"><span>Justification (one paragraph, max <b data-lim="justWords">250</b> words) <i class="req">*</i></span><textarea name="justification" rows="7"></textarea><small class="count" data-for="justification"></small></label>
+      <label class="f c2"><span>Rate reference name</span><input name="rateName" maxlength="150" placeholder="e.g. SR PO no. 52256272100098 dtd 22-01-2026"><small class="mute" data-rn>Saved as the PDF file name and shown as the rate reference.</small></label>
+      <label class="f c2"><span>Rate reference file</span><input type="file" name="rate" accept=".pdf,.jpg,.jpeg,.png"><small class="mute" data-cur="rate"></small></label>
+      <label class="f"><span>Sketch</span><input type="file" name="sketch" accept=".pdf,.jpg,.jpeg,.png"><small class="mute" data-cur="sketch"></small></label>
+      <label class="f c2"><span>Signed Authorization, by Depot In-charge <i class="req">*</i></span><input type="file" name="auth" accept=".pdf,.jpg,.jpeg,.png"><small class="mute" data-cur="auth"></small></label>
+      <label class="f c4"><span>Note (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+      <div class="warn c4" id="dup" hidden></div>
+      <div class="warn c4" id="retNote" hidden></div>
+    </div>
+    <p class="mute">Attachments: PDF, JPG or PNG, up to <span data-lim="fileMB">5</span> MB each. A draft needs only a name; all * fields are needed to submit.</p>
+    <div class="actions"><button type="submit" class="pri" id="submitBtn">Save &amp; Submit</button><button type="button" id="draftBtn">Save as Draft</button><button type="button" id="cancelBtn">Cancel</button></div>
+  </form>
+</main>
+<dialog id="view" class="wide"></dialog>
+<dialog id="letter" class="wide"></dialog>
+<script src="woto-masters.js"></script><script src="local-users.js"></script><script src="woto-config.js"></script><script src="woto-remote.js"></script><script src="woto-settings.js"></script><script src="woto-core.js"></script><script src="signatures.js"></script><script src="auth-letter.js"></script><script src="proposition-print.js"></script><script src="progress.js"></script><script src="docs.js"></script><script src="requisition.js"></script>
+</body>
+</html>

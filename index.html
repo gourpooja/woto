@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' file:; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WOTO Hub</title><link rel="stylesheet" href="woto.css"></head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="bar"><div><b>Data exchange</b><div class="mute" id="dataNote">Until Shell sync is connected, data stays in this browser. Use JSON to back up or to move between PCs.</div></div>
+      <div class="actions"><button id="exp">Export JSON</button><label class="btn">Import JSON<input type="file" id="imp" accept=".json" hidden></label></div></div>
+  </div>
+</main>
+<script src="woto-masters.js"></script><script src="local-users.js"></script><script src="woto-config.js"></script><script src="woto-remote.js"></script><script src="woto-settings.js"></script><script src="woto-core.js"></script><script src="hub.js"></script>
+</body>
+</html>
