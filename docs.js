@@ -9,7 +9,7 @@ window.WOTO_DOCS = (function () {
 
   const record = (file) => W.fileRecord(file, MB);
   const link = (f, text) => f ? `<button type="button" class="sm" data-doc="${esc(f.id)}">${esc(text || f.name)}</button>` : '';
-  const picker = (attrs, text) => `<label class="btn sm up">${text}<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden ${attrs}></label>`;
+  const picker = (attrs, text) => `<label class="btn sm up">${text}<input type="file" accept=".pdf,.jpg,.jpeg,.png" data-mb="signed" hidden ${attrs}></label>`;
 
   function inner(p, key) {
     const s = p.signed && p.signed[key], can = W.isReviewer();

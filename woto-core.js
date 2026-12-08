@@ -226,6 +226,7 @@
     list: async () => (await read('req', 'getAll')).map(normalise),
     get: async (id) => normalise(await read('req', 'get', id)),
     getFile: (id) => read('files', 'get', id),
+    prefetch: async () => {},
     listProps: async () => (await read('prop', 'getAll')).map(normaliseProp),
     getProp: async (id) => normaliseProp(await read('prop', 'get', id)),
     async save(reqs, files = [], removeReqs = [], removeFiles = [], props = []) {
@@ -253,6 +254,7 @@
       list: signedIn([], async () => (await R.list()).map(normalise)),
       get: signedIn(undefined, async (id) => normalise(await R.get(id))),
       getFile: (id) => R.getFile(id, note),
+      prefetch: (ids) => R.prefetch(ids),
       listProps: signedIn([], async () => (await R.listProps()).map(normaliseProp)),
       getProp: signedIn(undefined, async (id) => normaliseProp(await R.getProp(id))),
       save: (reqs, files = [], removeReqs = [], removeFiles = [], props = []) => R.save(reqs, files, removeReqs, removeFiles, props, note)
@@ -288,6 +290,21 @@
     return changed;
   }
 
+  /* ---------- page libraries, loaded when first needed ----------
+     PDF and Excel code is about 1.9 MB. Loading it with every page made Proposition and Sanctions slow to open. */
+  const LIBS = { pdf: [['vendor/jspdf.umd.min.js', 'vendor/pdf-lib.min.js'], ['vendor/jspdf.plugin.autotable.min.js']], excel: [['vendor/exceljs.min.js']] };
+  const libLoaded = {};
+  const addScript = (src) => new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('Could not load ' + src + '. Keep the "vendor" folder beside the WOTO files, and check the connection.'));
+    document.head.appendChild(s);
+  });
+  function libs(...names) {
+    return Promise.all(names.map((n) => libLoaded[n] || (libLoaded[n] = LIBS[n].reduce((p, group) => p.then(() => Promise.all(group.map(addScript))), Promise.resolve())
+      .catch((e) => { delete libLoaded[n]; throw e; }))));
+  }
+
   /* ---------- estimates and files ---------- */
   const isReviewer = () => !!currentUser() && currentUser().role === 'reviewer';
   const money = (v) => v === '' || v == null ? '—' : '₹ ' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -304,7 +321,7 @@
   let hint = '';
   document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-title]'); hint = t && t.dataset.file ? t.dataset.title : ''; }, true);
   function fileRecord(f, mb) {
-    const max = mb || M.limits.fileMB;
+    const max = Math.min(mb || M.limits.fileMB, 25); /* 25 MB is the most the Drive bridge accepts */
     if (!ALLOWED.includes(f.type)) throw new Error('Attachment must be PDF, JPG or PNG');
     if (f.size > max * 1048576) throw new Error('Attachment is larger than ' + max + ' MB');
     return { id: uid('file'), name: f.name, type: f.type, size: f.size, blob: f };
@@ -426,6 +443,8 @@
     let missing = 0;
     if (R) {
       const ids = [...fileIds(records)];
+      toast('Collecting ' + ids.length + ' document(s)…');
+      await R.prefetch(ids);
       for (let i = 0; i < ids.length; i++) {
         toast('Collecting document ' + (i + 1) + ' of ' + ids.length + '…');
         const f = await R.getFile(ids[i]);
@@ -615,5 +634,5 @@
       } catch (x) { f.querySelector('[data-err]').textContent = x.message; }
     });
   }
-  window.WOTO = { M, SET, ALLOWED, LIVE, STATUS, store, uid, esc, words, fmtDate, fmtDateTime, ageDays, currentUser, users, addUser, addedUsers, resetPin, pinDialog, statusText, log, sequence, isReviewer, money, today, estimationText, estimateLink, fileRecord, openFile, safeName, baseName, namedFile, renamedFile, rateName, nextNo, makeNote, checkPid, notesBlock, addNote, noteLine, exportJSON, importJSON, download, toast, header };
+  window.WOTO = { libs, M, SET, ALLOWED, LIVE, STATUS, store, uid, esc, words, fmtDate, fmtDateTime, ageDays, currentUser, users, addUser, addedUsers, resetPin, pinDialog, statusText, log, sequence, isReviewer, money, today, estimationText, estimateLink, fileRecord, openFile, safeName, baseName, namedFile, renamedFile, rateName, nextNo, makeNote, checkPid, notesBlock, addNote, noteLine, exportJSON, importJSON, download, toast, header };
 })();

@@ -32,7 +32,7 @@ window.WOTO_GD = (function () {
     ['justification', 'Justification', 'c4', 'area8'], ['sdNo', 'SD No.', 'c4'], ['authority', 'Signatory (top and bottom)', 'c2', 'area2'], ['finance', 'Finance signatory (middle)', 'c2', 'area2']];
 
   async function open(id, onClose) {
-    const [prop, reqs] = await Promise.all([W.store.getProp(id), W.store.list()]);
+    const [prop, reqs] = await Promise.all([W.store.getProp(id), W.store.list(), W.libs('pdf')]);
     if (!prop || !prop.de) throw new Error('Save the Detailed Estimate first');
     p = prop; done = onClose;
     if (!box) { box = document.createElement('dialog'); box.className = 'wide'; box.id = 'gdbox'; document.body.appendChild(box); wire(); }

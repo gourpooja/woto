@@ -48,7 +48,7 @@ window.WOTO_VET = (function () {
     const have = p.signed && p.signed.gd && p.signed.gd.at > p.de.savedAt;
     ask('Record GD Form vetting', `Vetted cost: <b>${W.money(p.de.totals.de)}</b> (DE as last saved; sent at ${W.money(p.vet.sent.totals.de)}). If Finance changed any item or rate, change the DE and save it first. After this, the DE is locked and the work is ready for execution.`,
       date('Vetted by Sr.DFM on') + '<label class="f c4"><span>Sr.DFM remarks</span><textarea name="remarks" rows="4" maxlength="700"></textarea></label>' +
-      `<label class="f c4"><span>Signed and vetted GD Form${have ? ' (already attached; choose a file only to replace it)' : ''}</span><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label>`,
+      `<label class="f c4"><span>Signed and vetted GD Form${have ? ' (already attached; choose a file only to replace it)' : ''}</span><input type="file" name="file" data-mb="signed" accept=".pdf,.jpg,.jpeg,.png"></label>`,
       async (f) => {
         checkDate(f.on.value, p.vet.sentOn);
         const remarks = f.remarks.value.trim(), file = f.file.files[0];

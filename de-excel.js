@@ -210,11 +210,13 @@ window.WOTO_EXCEL = (function () {
     return wb;
   }
   async function buildAbstract(model, header) {
+    await window.WOTO.libs('excel');
     const wb = workbook();
     estimateSheet(wb, 'Abstract Estimate', 'ae', model, header);
     return wb.xlsx.writeBuffer();
   }
   async function build(model, header, text) {
+    await window.WOTO.libs('excel');
     const wb = workbook();
     const ae = estimateSheet(wb, 'Abstract Estimate', 'ae', model, header);
     const de = estimateSheet(wb, 'Detailed Estimate', 'de', model, header);

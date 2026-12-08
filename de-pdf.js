@@ -13,7 +13,7 @@ window.WOTO_PDF = (function () {
     .replace(/[^\n\x20-\x7e\xa0-\xff]/g, () => { lost = true; return '?'; });
 
   function start(orientation) {
-    if (!window.jspdf || !window.PDFLib) throw new Error('PDF library missing: keep the "vendor" folder beside the WOTO files');
+    if (!window.jspdf || !window.PDFLib) { W.libs('pdf').catch(() => {}); throw new Error('The PDF tools are still loading. Try again in a moment.'); }
     lost = false;
     return new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation });
   }
@@ -132,8 +132,10 @@ window.WOTO_PDF = (function () {
   /* One PDF holding the estimate documents in the order given. A document that cannot be
      merged (password protected or damaged) gets a page saying so, so that the sequence stays complete. */
   async function rateReferences(list, filename) {
-    if (!window.PDFLib) throw new Error('PDF library missing: keep the "vendor" folder beside the WOTO files');
+    await W.libs('pdf');
     if (!list.length) throw new Error('There are no estimate documents in this list');
+    /* fetch the documents four at a time first, so that the merge below finds them ready */
+    if (W.store.prefetch) await W.store.prefetch(list.map((x) => x.fileId).filter(Boolean));
     const L = window.PDFLib, out = await L.PDFDocument.create(), failed = [];
     const font = await out.embedFont(L.StandardFonts.Helvetica);
     for (const x of list) {
@@ -172,5 +174,8 @@ window.WOTO_PDF = (function () {
     finish(doc, filename);
   }
 
-  return { abstract, detailed, rateReferences, proposal, start, finish, clean };
+  /* the first PDF of a visit waits for the PDF tools to load; after that the call is immediate */
+  const ready = () => !!(window.jspdf && window.PDFLib);
+  const lazy = (fn) => (...a) => ready() ? fn(...a) : W.libs('pdf').then(() => fn(...a)).catch((e) => W.toast(e.message, true));
+  return { abstract: lazy(abstract), detailed: lazy(detailed), rateReferences, proposal: lazy(proposal), start, finish, clean };
 })();
