@@ -455,9 +455,19 @@
       return;
     }
     if (e.target.hasAttribute('data-close')) dlg.close();
-    if (e.target.hasAttribute('data-print')) window.print();
+    if (e.target.hasAttribute('data-print')) printIt().catch((x) => W.toast(x.message, true));
     if (e.target.dataset.file) W.openFile(e.target.dataset.file);
   });
+
+  /* a letter asks for its letterhead first; the proposal summary prints as it is */
+  async function printIt() {
+    const el = dlg.querySelector('.letter'), LH = window.WOTO_LH;
+    const pick = el && LH ? await LH.choose({ space: W.M.authLetter && W.M.authLetter.headerSpaceMM }) : undefined;
+    if (pick === null) return;
+    if (pick) { LH.apply(el, pick); await LH.ready(el); }
+    if (LH) LH.armPrint(!!(pick && !pick.none));
+    window.print();
+  }
 
   W.header('Proposition', () => { resetProposal(); picked.clear(); load(); });
   load().catch((e) => W.toast('Storage unavailable: ' + e.message, true));

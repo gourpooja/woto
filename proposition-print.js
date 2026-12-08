@@ -8,7 +8,7 @@ window.WOTO_PRINT = (function () {
   function letter(items, reminderIndex) {
     const e = items[0].estimation, rem = reminderIndex >= 0 ? e.reminders[reminderIndex] : null;
     const dept = items[0].department;
-    return `<div class="letter"><p style="text-align:center"><b>${esc(W.M.letter.office)}</b></p>
+    return `<div class="letter"><div data-lhslot><p style="text-align:center"><b>${esc(W.M.letter.office)}</b></p></div>
       <p>No: ${esc(rem ? rem.letterNo : e.letterNo)}<span style="float:right">Date: ${d(rem ? rem.on : e.requestedOn)}</span></p>
       <p>To,<br>${esc(e.requestedTo)}<br>${esc(dept)} Department</p>
       <p><b>Sub:</b> ${rem ? 'Reminder-' + (reminderIndex + 1) + ': ' : ''}Request for estimate for new works requisition(s).</p>

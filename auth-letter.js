@@ -41,7 +41,7 @@ window.WOTO_AUTH = (function () {
     const field = (k, label, type, cls) => `<label class="f ${cls || 'c2'}"><span>${label}</span>${type === 'area' ? `<textarea data-k="${k}" rows="2" maxlength="600">${esc(st[k])}</textarea>` : `<input data-k="${k}" type="${type || 'text'}" ${type === 'number' ? 'min="0" max="120"' : 'maxlength="300"'} value="${esc(st[k])}">`}</label>`;
     $('letter').innerHTML = `<div class="noprint">
       <div class="bar"><h2 style="margin:0">Authorisation Letter</h2><div class="actions"><button type="button" class="pri" data-print-letter>Print / Save as PDF</button><button type="button" data-close-letter>Close</button></div></div>
-      <div class="grid">${field('letterNo', 'Letter No.')}${field('date', 'Date', 'date')}${field('to', 'To', 'area')}${field('subject', 'Subject', 'area')}${field('reference', 'Reference (optional)', 'area')}${field('intro', 'Opening line', 'area')}${field('closing', 'Closing remarks (optional)', 'area')}${field('space', 'Blank space on top for letterhead (mm)', 'number')}</div>
+      <div class="grid">${field('letterNo', 'Letter No.')}${field('date', 'Date', 'date')}${field('to', 'To', 'area')}${field('subject', 'Subject', 'area')}${field('reference', 'Reference (optional)', 'area')}${field('intro', 'Opening line', 'area')}${field('closing', 'Closing remarks (optional)', 'area')}${field('space', window.WOTO_LH && window.WOTO_LH.heads().length ? 'Blank space when "No letterhead" is chosen (mm)' : 'Blank space on top for letterhead (mm)', 'number')}</div>
       <h3>Rate and rate reference</h3>
       <div class="tw"><table><thead><tr><th>Requisition</th><th>Qty</th><th>Unit rate (₹)</th><th>Rate reference</th></tr></thead><tbody>${items.map((x, i) => `<tr><td><b>${esc(x.r.name)}</b><div class="mute">${esc(x.r.no)}${x.locked ? ' · from estimate' : ''}</div></td><td>${esc(x.r.quantity)} ${esc(x.r.unit)}</td><td><input type="number" min="0" step="any" data-rate="${i}" value="${esc(x.rate)}" ${x.locked || !x.qty ? 'readonly' : ''} aria-label="Unit rate"></td><td><input data-ref="${i}" maxlength="150" value="${esc(x.ref)}" ${x.locked ? 'readonly' : ''} aria-label="Rate reference" style="width:100%;min-width:220px"></td></tr>`).join('')}</tbody></table></div>
       <h3>Signatories (1 or 2)</h3><div id="lsigns"></div>
@@ -61,8 +61,7 @@ window.WOTO_AUTH = (function () {
   const totalOf = () => items.reduce((s, x) => s + (x.total === '' ? 0 : x.total), 0);
   function preview() {
     const br = (s) => esc(s).replace(/\n/g, '<br>');
-    $('sheet').innerHTML = `<div class="headspace" style="height:${Math.min(120, Math.max(0, Number(st.space) || 0))}mm"><span class="noprint">Space for letterhead</span></div>
-      <div class="lrow"><span>${esc(st.letterNo)}</span><span>Date: ${esc(dmy(st.date))}</span></div>
+    const inner = `<div class="lrow"><span>${esc(st.letterNo)}</span><span>Date: ${esc(dmy(st.date))}</span></div>
       <p>To,<br><b>${br(st.to)}</b></p>
       <p class="sub"><b>Sub:</b> ${br(st.subject)}${st.reference.trim() ? `<br><b>Ref:</b> ${br(st.reference)}` : ''}</p>
       ${st.intro.trim() ? `<p>${br(st.intro)}</p>` : ''}
@@ -71,6 +70,7 @@ window.WOTO_AUTH = (function () {
       <tr class="tot"><td colspan="5">Total</td><td class="num">${plain(round(totalOf()))}</td><td colspan="2"></td></tr></tbody></table>
       ${st.closing.trim() ? `<p>${br(st.closing)}</p>` : ''}
       <div class="signspace">${S.preview(signs)}</div>`;
+    $('sheet').innerHTML = window.WOTO_LH.wrap(inner, st.lh && !st.lh.none ? st.lh : { none: true, space: st.space });
     const gaps = [];
     items.forEach((x) => {
       const m = [];
@@ -117,10 +117,18 @@ window.WOTO_AUTH = (function () {
       if (!st.letterNo.trim() || !st.date || !st.to.trim()) throw new Error('Fill Letter No., Date and To');
       if (S.missing(signs)) throw new Error('Type each signatory, or choose 1 signatory');
       await keep();
+      /* the office's letterheads: ask which one, or none (blank space) */
+      const LH = window.WOTO_LH, pick = LH ? await LH.choose({ space: st.space }) : undefined;
+      if (pick === null) return;
+      st.lh = pick || null;
+      if (pick && pick.none) st.space = pick.space;
+      draw();
+      if (pick && !pick.none) await LH.ready($('sheet'));
       /* browsers offer the page title as the PDF file name */
       const old = document.title;
       document.title = W.safeName(`Authorisation ${st.letterNo} ${dmy(st.date)}`);
       window.addEventListener('afterprint', () => { document.title = old; }, { once: true });
+      if (LH) LH.armPrint(!!(pick && !pick.none));
       window.print();
     } catch (e) { W.toast(e.message, true); } finally { busy = false; }
   }

@@ -442,7 +442,7 @@
     const files = R ? [] : await read('files', 'getAll');
     let missing = 0;
     if (R) {
-      const ids = [...fileIds(records)];
+      const ids = [...fileIds([records, SET.exportData()])]; /* settings too: letterhead pictures */
       toast('Collecting ' + ids.length + ' document(s)…');
       await R.prefetch(ids);
       for (let i = 0; i < ids.length; i++) {
@@ -507,7 +507,7 @@
         if (!users(true).some((u) => u.id === x.ownerId)) R.addUser({ id: x.ownerId, name: x.ownerName || x.ownerId, depot: x.depot || '', off: true });
       });
     }
-    const wanted = R ? fileIds(reqs.concat(props)) : null;
+    const wanted = R ? fileIds([reqs, props, j.settings || {}]) : null;
     const files = (j.files || []).filter((f) => ALLOWED.includes(f.type) && (!wanted || wanted.has(f.id)))
       .map((f) => ({ id: f.id, name: f.name, type: f.type, size: f.size, blob: fromDataURL(f.data, f.type) }));
     await store.save(reqs, files, [], [], props);

@@ -252,6 +252,97 @@
     }
   };
 
+  /* ---------- letterheads (reviewer) ---------- */
+  const pend = {}; /* pictures chosen but not saved yet: by letterhead id, or "new" */
+  const pendUrl = (id) => { const k = '_u' + id; if (!pend[k] || pend[k].f !== pend[id]) pend[k] = { f: pend[id], u: URL.createObjectURL(pend[id]) }; return pend[k].u; };
+  /* a suggestion from the picture's shape: a wide strip is a header, a tall picture is a whole page of paper */
+  const suggest = (bmp) => { const r = bmp.height / bmp.width; return r > 0.5 ? { top: 50, bottom: 25 } : { top: Math.min(100, Math.round(210 * r) + 6), bottom: 12 }; };
+  TABS.heads = {
+    title: 'Letterheads', reviewer: true, noSave: true,
+    load: () => {
+      Object.keys(pend).forEach((k) => delete pend[k]);
+      const L = M.letter || {};
+      const heads = (L.heads || []).map((h) => ({ id: h.id, name: h.name, fileId: h.fileId, topMM: window.WOTO_LH.topOf(h), bottomMM: window.WOTO_LH.botOf(h), dep: Object.fromEntries((h.depots || []).map((d) => [d, true])) }));
+      return { heads, def: L.headDefault || (heads[0] && heads[0].id) || '', add: { name: '', file: '', top: 50, bottom: 25 } };
+    },
+    draw: (s) => card('Letterheads', 'A letterhead is a picture of the whole A4 page (or just its header strip), JPG or PNG, 2000 pixels wide or more. It is printed as the BACKGROUND of page 1, edge to edge with no margin; the letter text starts below the header. Pages after the first have normal margins and no picture. When a letter is printed or saved as PDF, the user chooses one of these, or "No letterhead" to leave blank space. The Abstract and Detailed Estimates, GD Form and Memorandum do not use letterheads.',
+      (s.heads.length ? s.heads.map((h, i) => `<div class="lhrow">${window.WOTO_LH.page(`<img data-lhimg="${esc(h.id)}" alt="">`, h, true)}<div>
+        <div class="grid">${field(`heads.${i}.name`, 'Name', h.name, { max: 40, hint: 'e.g. SBC Depot' })}${field(`heads.${i}.topMM`, 'Letter text starts (mm from the top of the page)', h.topMM, { type: 'number', note: 'Below the letterhead\'s header. The upper dashed line.' })}${field(`heads.${i}.bottomMM`, 'Keep clear at the bottom (mm)', h.bottomMM, { type: 'number', note: 'For a footer on the letterhead. The lower dashed line. Applies to every page.' })}</div>
+        <div class="f" style="margin-top:8px"><span>Offered to</span><div class="actions">${M.depots.map((d) => `<label class="actions"><input type="checkbox" data-p="heads.${i}.dep.${esc(d)}" ${h.dep[d] ? 'checked' : ''}> ${esc(d)}</label>`).join('')}</div><small class="mute">Tick none to offer it to every depot. Reviewers always see all letterheads.</small></div>
+        <div class="actions" style="margin-top:10px"><label class="actions"><input type="radio" name="lhdef" data-act="lhdef" data-i="${i}" ${s.def === h.id ? 'checked' : ''}> Default</label>${mover('lhmv', i, s.heads.length)}<label class="btn sm">Replace picture<input type="file" accept=".jpg,.jpeg,.png" data-lhfile="${esc(h.id)}" hidden></label>${btn('lhrm', 'Remove', `data-i="${i}"`, 'danger')}</div>
+        ${pend[h.id] ? '<small class="over">New picture chosen. It is kept when you press "Save letterheads".</small>' : ''}</div></div>`).join('')
+        : '<p class="mute">No letterhead yet. Letters print as before, with blank space on top.</p>') +
+      `<div class="actions" style="margin-top:12px">${btn('lhsave', 'Save letterheads', '', 'pri')}</div>`) +
+      card('Add a letterhead', 'Choose the picture, give it a name, press Add, then Save letterheads. Check the two dashed lines on its preview and adjust the numbers until the text area sits where you want it.',
+        `<div class="grid">${field('add.name', 'Name', s.add.name, { max: 40, hint: 'e.g. SBC Depot' })}<div class="f c2"><span>Picture</span><div class="actions"><label class="btn sm">Choose picture<input type="file" accept=".jpg,.jpeg,.png" data-lhfile="new" hidden></label><span class="mute">${esc(s.add.file || 'none chosen')}</span></div></div></div><div class="actions" style="margin-top:12px">${btn('lhadd', 'Add to the list')}</div>`),
+    after: (s) => document.querySelectorAll('[data-lhimg]').forEach((img) => {
+      const id = img.dataset.lhimg, h = s.heads.find((x) => x.id === id);
+      if (pend[id]) { img.src = pendUrl(id); return; }
+      window.WOTO_LH.url(h.fileId).then((x) => { img.src = x; }).catch(() => { img.alt = 'picture missing'; });
+    }),
+    act: (s, a, d) => {
+      const i = Number(d.i);
+      if (a === 'lhdef') { s.def = s.heads[i].id; return true; }
+      if (a === 'lhmv') { const j = i + Number(d.d); [s.heads[i], s.heads[j]] = [s.heads[j], s.heads[i]]; return true; }
+      if (a === 'lhrm') {
+        if (!confirm('Remove "' + s.heads[i].name + '" from the list? Letters already printed are not affected.')) return false;
+        const [gone] = s.heads.splice(i, 1);
+        delete pend[gone.id];
+        if (s.def === gone.id) s.def = s.heads[0] ? s.heads[0].id : '';
+        return true;
+      }
+      if (a === 'lhadd') {
+        need(s.add.name.trim(), 'Type a name for the letterhead');
+        need(pend.new, 'Choose the picture first');
+        const id = W.uid('lh');
+        pend[id] = pend.new; delete pend.new;
+        s.heads.push({ id, name: s.add.name.trim(), fileId: '', topMM: s.add.top, bottomMM: s.add.bottom, dep: {} });
+        if (!s.def) s.def = id;
+        s.add = { name: '', file: '', top: 50, bottom: 25 };
+        return true;
+      }
+      if (a === 'lhsave') {
+        const names = new Set();
+        s.heads.forEach((h) => {
+          const n = String(h.name || '').trim();
+          need(n && n.length <= 40, 'Every letterhead needs a name of up to 40 characters');
+          need(!names.has(n.toLowerCase()), 'Two letterheads are named "' + n + '". Give each its own name.');
+          names.add(n.toLowerCase());
+          const t = Number(h.topMM), bt = Number(h.bottomMM);
+          need(t >= 12 && t <= 150, '"' + n + '": the letter text must start between 12 and 150 mm from the top');
+          need(bt >= 5 && bt <= 100, '"' + n + '": keep between 5 and 100 mm clear at the bottom');
+        });
+        need(!s.heads.length || s.heads.some((h) => h.id === s.def), 'Choose the default letterhead');
+        (async () => {
+          const out = [];
+          for (const h of s.heads) {
+            let fileId = h.fileId;
+            if (pend[h.id]) { const rec = W.fileRecord(pend[h.id], M.limits.fileMB); await W.store.save([], [rec]); fileId = rec.id; }
+            out.push({ id: h.id, name: h.name.trim(), fileId, topMM: Number(h.topMM), bottomMM: Number(h.bottomMM), depots: M.depots.filter((x) => h.dep[x]) });
+          }
+          SET.saveOffice({ letter: Object.assign(clone(M.letter), { heads: out, headDefault: s.def }) }, u.name, 'Letterheads');
+          done('heads', 'Letterheads saved');
+        })().catch((x) => W.toast(x.message, true));
+      }
+      return false;
+    }
+  };
+  /* a picture chosen for a new or an existing letterhead */
+  $('pane').addEventListener('change', async (e) => {
+    const el = e.target, key = el.dataset && el.dataset.lhfile;
+    if (!key || !el.files[0]) return;
+    const f = el.files[0];
+    try {
+      need(['image/jpeg', 'image/png'].includes(f.type), 'A letterhead must be a JPG or PNG picture');
+      const bmp = await createImageBitmap(f).catch(() => { throw new Error('That picture could not be read'); });
+      pend[key] = f;
+      const sg = suggest(bmp);
+      if (key === 'new') { st.add.file = f.name; st.add.top = sg.top; st.add.bottom = sg.bottom; }
+      else { const h = st.heads.find((x) => x.id === key); if (h) { h.topMM = sg.top; h.bottomMM = sg.bottom; } }
+      touch(); draw();
+    } catch (x) { W.toast(x.message, true); } finally { el.value = ''; }
+  });
+
   /* ---------- rules and limits (reviewer) ---------- */
   const LIMITS = [['limits.name', 'Requisition name (characters)', 10, 100], ['limits.description', 'Description (characters)', 50, 500], ['limits.specWords', 'Specification (words)', 10, 500], ['limits.justWords', 'Justification (words)', 50, 1000], ['limits.gdJustWords', 'GD Form justification (words)', 50, 600], ['limits.fileMB', 'Attachment size (MB)', 1, 20], ['limits.signedMB', 'Signed copy size (MB)', 1, 25]];
   const RULES = [['ageing.amberDays', 'Age turns amber after (days)', 1, 999], ['ageing.redDays', 'Age turns red after (days)', 2, 1000]];

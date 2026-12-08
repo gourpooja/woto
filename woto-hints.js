@@ -95,7 +95,7 @@
     for (const [where, sel, text] of EXAMPLES) {
       if (where !== '*' && where !== page) continue;
       root.querySelectorAll(sel).forEach((el) => {
-        if (el.hasAttribute('placeholder') || el.readOnly || el.disabled) return;
+        if (el.getAttribute('placeholder') || el.readOnly || el.disabled) return;
         const t = typeof text === 'function' ? text() : text;
         el.setAttribute('placeholder', t);
         if (!el.title) el.title = t;
@@ -107,7 +107,7 @@
 
   /* ---------- upload hints ---------- */
   const mbOf = (el) => Math.min(el.dataset.mb === 'signed' ? M.limits.signedMB || 15 : M.limits.fileMB || 5, 25); /* the Drive bridge takes 25 MB at most */
-  const LINE = (el) => `PDF, JPG or PNG, up to ${mbOf(el)} MB`;
+  const LINE = (el) => `${/pdf/.test(el.accept || '.pdf') ? 'PDF, JPG or PNG' : 'JPG or PNG'}, up to ${mbOf(el)} MB`;
   function hint(root) {
     root.querySelectorAll('input[type=file]:not([data-hinted]):not([accept=".json"])').forEach((el) => {
       el.dataset.hinted = '1';
@@ -142,7 +142,7 @@
     const el = e.target;
     if (!el || el.type !== 'file' || el.accept === '.json' || !el.files || !el.files[0]) return;
     const f = el.files[0], max = mbOf(el) * 1048576;
-    if (!W.ALLOWED.includes(f.type)) { W.toast(`${f.name}: only PDF, JPG or PNG can be attached`, true); el.value = ''; return; }
+    if (!W.ALLOWED.includes(f.type) || (el.accept && !/pdf/.test(el.accept) && f.type === 'application/pdf')) { W.toast(`${f.name}: only ${/pdf/.test(el.accept || '.pdf') ? 'PDF, JPG or PNG' : 'JPG or PNG'} can be attached here`, true); el.value = ''; return; }
     if (f.type !== 'application/pdf' && f.size > SHRINK_OVER && !handled.has(el)) {
       /* the other listeners wait: they see the reduced file, not the original */
       e.stopImmediatePropagation();
